@@ -1,0 +1,127 @@
+# Signal peptides from sequence: HMMs and recurrent networks on human proteins
+
+Three model classes — order-blind k-mer counts, a profile HMM fitted by Baum–Welch, and a small
+CNN+BiGRU — trained on public human protein sequences to decide whether a protein carries an
+N-terminal signal peptide, under a homology-aware split. The neural model reaches **0.993 AUC**
+on held-out proteins, and the gap between model classes widens sharply where the problem is
+genuinely hard.
+
+![Results](results/figure.png)
+
+## Why this task
+
+Signal peptide prediction is a compact test of what a sequence model can learn from a short
+window. The signal lies in the first thirty-odd residues of a variable-length protein, the
+classes are imbalanced at roughly one in six, and the hardest negatives — N-terminal
+transmembrane helices — share the hydrophobic core that defines a positive. The task also
+carries a leakage trap that stays invisible unless the split is built against it.
+
+Three model classes are compared as a ladder of capacity over the same window: a feature-summary
+baseline, an explicit state model, and a recurrent network. The question is how much of the
+known biology each one recovers without being told any of it, and where each one stops.
+
+## Results
+
+Held-out test set: 3,980 proteins (710 positive, 518 hard negative), sharing no sequence cluster
+with the training data.
+
+| Model | AUC | 95% CI | AUPRC | AUC vs hard negatives | 95% CI |
+|---|---|---|---|---|---|
+| k-mer logistic regression | 0.898 | 0.886–0.909 | 0.616 | 0.715 | 0.686–0.747 |
+| Profile HMM | 0.965 | 0.959–0.971 | 0.829 | 0.891 | 0.872–0.911 |
+| CNN+BiGRU (60,289 params) | **0.993** | 0.989–0.996 | **0.979** | **0.980** | 0.972–0.986 |
+
+Paired bootstrap (1,000 resamples), CNN+BiGRU minus profile HMM: **+0.028 AUC** overall
+(95% CI +0.023 to +0.033), **+0.089 AUC** on positives versus hard negatives
+(95% CI +0.070 to +0.107).
+
+**Three findings:**
+
+1. **Order carries most of the task.** Composition alone reaches 0.616 AUPRC; a state model over
+   the same residues reaches 0.829 with no new features. Nothing was added but sequence order.
+2. **The hard subset is where models separate.** Against N-terminal transmembrane anchors —
+   hydrophobic in much the same way signal peptides are — the baseline collapses to 0.715 and the
+   HMM loses 7 points, while the neural model holds at 0.980. A single pooled AUC hides this.
+3. **The biology was recovered unsupervised.** Occlusion importance peaks at residues 8–15, the
+   hydrophobic h-region, not at the cleavage site (median residue 22), which the model was never
+   shown. That is the classical n/h/c signal-peptide architecture, learned from yes/no labels.
+
+## Data
+
+Reviewed (Swiss-Prot) human proteins from the UniProt REST API, downloaded by the script.
+
+- 3,616 entries with an annotated signal peptide, 16,813 without.
+- The first 60 residues of each protein are the model input. Windows shorter than 60 residues or
+  containing ambiguous residue codes were dropped (169), as were exact duplicate windows (360).
+- **19,900 proteins, 3,549 positive (17.8%), 16,351 negative**, of which **2,536 hard negatives**
+  (no signal peptide, first transmembrane segment beginning inside the window).
+- 735 positives carry experimental evidence (ECO:0000269); the rest are annotated by similarity
+  or rule. This is the main label-quality caveat.
+
+## Split: homology control
+
+Two paralogues split across train and test are close to the same observation counted twice, so
+a random split silently inflates every number. N-terminal windows are clustered by 5-mer
+Jaccard similarity (linked at ≥ 0.30, single-linkage via an inverted index) and **whole
+clusters** are assigned to splits.
+
+| Split | Proteins | Positives | Positive rate | Hard negatives |
+|---|---|---|---|---|
+| Train | 13,930 | 2,484 | 0.178 | 1,746 |
+| Validation | 1,990 | 355 | 0.178 | 272 |
+| Test | 3,980 | 710 | 0.178 | 518 |
+
+18,647 clusters, largest 28 members; **no cluster is shared between train and test.**
+
+## Models
+
+1. **k-mer logistic regression** — counts of 20 amino acids and 400 dipeptides, standardised,
+   L2-regularised (C = 0.1). Deliberately order-blind: the control for how much of the task is
+   composition alone.
+2. **Profile HMM** — 12 states, left-to-right (self-loop and single step, no skips), categorical
+   emissions, fitted by Baum–Welch with scaled forward–backward on positive training windows
+   (25 iterations; mean log-likelihood per sequence −179.4 → −160.9). Scored as a log-likelihood
+   ratio against a first-order Markov background fitted on training negatives. Written from
+   scratch in NumPy.
+3. **CNN+BiGRU** — embedding (20→32), one convolution (64 filters, width 7), bidirectional GRU
+   (48 units per direction), mean-and-max pooling, two dense layers. 60,289 parameters. Adam,
+   class-weighted BCE, early stopping on validation AUPRC, three seeds averaged. ~10 min on CPU.
+
+## Running it
+
+```bash
+pip install -r requirements.txt
+python signal_peptide.py                # full pipeline, writes results/
+python signal_peptide.py --skip-neural  # baselines only, ~1 min, no torch needed
+```
+
+Data is downloaded on first run and cached in `cache/`. Seeds are fixed; the baseline numbers
+above reproduce exactly, and the neural result is the mean of seeds 0, 1 and 2.
+
+## Repository
+
+```
+signal_peptide.py              full pipeline: download, split, three models, evaluation, figure
+signal_peptide_project.ipynb   the exploratory notebook, with outputs
+results/figure.png             the four-panel figure above
+results/model_metrics.csv      metrics with bootstrap intervals
+results/test_predictions.csv   per-protein test scores from all three models (3,980 rows)
+```
+
+## Limitations
+
+- Labels are database annotations, not assays: only 735 of 3,549 positives carry experimental
+  evidence. Performance against experimentally confirmed positives alone was not measured.
+- Homology control is a 5-mer Jaccard heuristic, not alignment-based clustering (MMseqs2, CD-HIT)
+  at a stated identity threshold. Near-duplicates and obvious paralogues are removed; remote
+  homology may survive.
+- Human proteins only. Generalisation across organisms — the real test of whether the model
+  learned the grammar rather than the human proteome — is not evaluated.
+- No comparison against SignalP 6.0 or Phobius. The claim is about what separates model classes
+  on a controlled split, not about state of the art.
+- Occlusion with a single background substitution indicates where the model looks, not why.
+
+## Next
+
+Train on human, test on mouse and yeast. It is cheap, and it is the result that would show the
+model learned signal-peptide grammar rather than memorising a proteome.
