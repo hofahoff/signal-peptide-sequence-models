@@ -108,6 +108,58 @@ results/model_metrics.csv      metrics with bootstrap intervals
 results/test_predictions.csv   per-protein test scores from all three models (3,980 rows)
 ```
 
+## Cross-species generalisation
+
+The models were trained on human proteins only and applied unchanged to seven
+other species. Each evaluation set first had removed every protein whose
+N-terminal window clusters with a human *training* window, so orthologues cannot
+inflate the result: that removes 35.9% of mouse, 12.1% of zebrafish, 2.8% of fly,
+0.3% of yeast and *Arabidopsis*, 0.9% of *Plasmodium* and none of *E. coli* — a
+gradient that tracks phylogenetic distance.
+
+![Cross-species](results/figure5_crossspecies.png)
+
+| Species | k-mer LR | Profile HMM | CNN+BiGRU |
+|---|---|---|---|
+| human (held out) | 0.898 | 0.965 | 0.993 |
+| mouse | 0.904 | 0.963 | 0.993 |
+| zebrafish | 0.860 | 0.961 | 0.989 |
+| fly | 0.858 | 0.961 | 0.987 |
+| yeast | 0.811 | 0.965 | 0.985 |
+| *Arabidopsis* | 0.830 | 0.963 | 0.989 |
+| *Plasmodium* | 0.679 | 0.903 | 0.958 |
+| *E. coli* | 0.706 | 0.916 | 0.966 |
+
+Three things came out of this.
+
+**The hypothesis was wrong.** I expected the neural model's advantage to shrink
+out of distribution, on the reasoning that a 60k-parameter network can memorise
+human-specific regularities where a 12-state HMM can only encode n/h/c grammar.
+The ranking is preserved in every species and the neural model degrades least,
+losing under three AUC points between human and *E. coli*.
+
+**Composition is species-specific; architecture is not.** The k-mer baseline falls
+from 0.898 to 0.706, and against *E. coli* transmembrane anchors it reaches 0.461
+(95% CI 0.431–0.494) — below chance, meaning amino-acid composition alone ranks
+bacterial TM anchors above bacterial signal peptides.
+
+**The failure mode is the Tat pathway.** Recall is flat across cleavage positions
+in human but falls to 0.25 in *E. coli* for cleavage beyond residue 30. Using
+UniProt's curated `Tat-type signal` annotation across six bacteria, recall on the
+60 Tat substrates is 0.20 against 0.87 on the other 1,246 signal peptides. Tat
+h-regions peak later and lower in hydropathy, which is the feature the occlusion
+analysis shows the model depends on. The effect is not uniform: *S. coelicolor*
+Tat substrates are found at 1.00 (n = 5), and both actinobacteria do better than
+the rest.
+
+This recapitulates rather than discovers: SignalP 6.0 models five signal peptide
+classes including Tat, and DTU maintains TatP as a dedicated Tat predictor. The
+contribution here is the controlled demonstration — homology removed, mechanism
+attributed — not the fact that Sec and Tat differ. No comparison against SignalP
+or TatP has been run.
+
+Reproduce with `python crossspecies.py`.
+
 ## Limitations
 
 - Labels are database annotations, not assays: only 735 of 3,549 positives carry experimental
