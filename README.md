@@ -102,10 +102,17 @@ above reproduce exactly, and the neural result is the mean of seeds 0, 1 and 2.
 
 ```
 signal_peptide.py              full pipeline: download, split, three models, evaluation, figure
+crossspecies.py                train on human, evaluate on eight taxa; curated Tat analysis
+tat_ablation.py                three-condition ablation of the Tat blind spot
 signal_peptide_project.ipynb   the exploratory notebook, with outputs
-results/figure.png             the four-panel figure above
+results/figure1_biology.png    mechanism, from deposited structures (PDB 6W6L, 9RJB)
+results/figure3_performance.png  model comparison with bootstrap intervals
+results/figure5_crossspecies.png cross-species generalisation and the Tat gap
 results/model_metrics.csv      metrics with bootstrap intervals
 results/test_predictions.csv   per-protein test scores from all three models (3,980 rows)
+results/crossspecies_metrics.csv  per-species metrics for all eight taxa
+results/tat_curated.csv        curated UniProt Tat substrates and their scores
+results/tat_ablation.csv       recall under each of the three training conditions
 ```
 
 ## Cross-species generalisation
@@ -160,6 +167,43 @@ or TatP has been run.
 
 Reproduce with `python crossspecies.py`.
 
+## Why the Tat substrates are missed
+
+The 0.20 recall above has two candidate explanations, and the cross-species run
+confounds them: the training set contained no Tat substrates, and it contained
+no bacterial proteins at all. `tat_ablation.py` separates them by augmenting the
+human training split with 370 positives from organisms outside the six
+evaluation species, under three conditions. Architecture, hyperparameters,
+seeds, the validation split and the evaluation sets are held fixed; added
+sequences are dropped when any 5-mer Jaccard similarity to an evaluation
+positive or to the human test split reaches 0.30.
+
+| Training set | Tat recall (n = 60) |
+| --- | --- |
+| human only | 0.200 |
+| + 370 bacterial Sec, Tat-type excluded | 0.467 |
+| + 370 Tat | 0.983 |
+
+Both factors are real and they are separable. Showing the model bacterial Sec
+signal peptides alone closes 34% of the gap, so a third of the deficit was never
+about the Tat pathway — it was that a human-trained model had never seen a
+bacterial signal peptide. The remaining two thirds require Tat examples.
+
+The non-Tat column confirms the split. Bacterial-Sec and Tat augmentation give
+near-identical Sec recall (*E. coli* 0.945 against 0.939, *P. aeruginosa* 0.961
+against 0.954, *M. tuberculosis* 0.754 against 0.754), so that improvement is
+generic bacterial adaptation with no Tat-specific component, while on Tat
+substrates the two conditions diverge from 0.467 to 0.983. *M. tuberculosis* is
+the clearest case: bacterial Sec training leaves its Tat recall unchanged at
+0.364, and Tat training takes it to 1.000. *S. coelicolor* is at 1.00 under
+every condition and never had the blind spot.
+
+Adding Tat costs nothing on the original task: human held-out AUC moves 0.9928
+to 0.9921 and AUPRC 0.9793 to 0.9755. 60,289 parameters are sufficient for both
+export pathways; the model had simply never been shown one of them.
+
+Reproduce with `python tat_ablation.py --condition {none,sec,tat}`.
+
 ## Limitations
 
 - Labels are database annotations, not assays: only 735 of 3,549 positives carry experimental
@@ -167,13 +211,20 @@ Reproduce with `python crossspecies.py`.
 - Homology control is a 5-mer Jaccard heuristic, not alignment-based clustering (MMseqs2, CD-HIT)
   at a stated identity threshold. Near-duplicates and obvious paralogues are removed; remote
   homology may survive.
-- Human proteins only. Generalisation across organisms — the real test of whether the model
-  learned the grammar rather than the human proteome — is not evaluated.
-- No comparison against SignalP 6.0 or Phobius. The claim is about what separates model classes
-  on a controlled split, not about state of the art.
+- Training is on human proteins only. Generalisation is now measured across eight taxa, but
+  every model here is still fitted to one proteome.
+- The 60 curated Tat substrates are few, and three species contribute fewer than six each.
+  The pooled figure carries the weight; per-species values at n = 3 or 4 do not.
+- The augmentation pools are capped at 370 sequences and sampled once, with a fixed seed. The
+  conditions are matched to each other, not swept over size.
+- No comparison against SignalP 6.0 or Phobius is included here. The claim is about what
+  separates model classes on a controlled split, not about state of the art.
 - Occlusion with a single background substitution indicates where the model looks, not why.
 
 ## Next
 
-Train on human, test on mouse and yeast. It is cheap, and it is the result that would show the
-model learned signal-peptide grammar rather than memorising a proteome.
+The actinobacteria exception. *S. coelicolor* Tat substrates are recovered at 1.00 by every
+model here, including the human-only one that misses Tat everywhere else, and *M. tuberculosis*
+is the next highest at 0.364. Five substrates is not enough to call it, but two of the highest
+recalls landing in the same phylum is worth a larger curated set and a hydropathy comparison
+against the proteobacterial Tat signals.

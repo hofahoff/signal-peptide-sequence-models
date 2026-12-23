@@ -1,0 +1,19 @@
+species,model,tat_n,rec_tat,rec_non
+e_coli,CNN+Tat,27,0.9629629629629628,0.939203354297694
+e_coli,CNN (original),27,0.1111111111111111,0.90146750524109
+salmonella,CNN+Tat,10,1.0,0.9875776397515528
+salmonella,CNN (original),10,0.0,0.968944099378882
+p_aeruginosa,CNN+Tat,4,1.0,0.9539473684210528
+p_aeruginosa,CNN (original),4,0.0,0.8881578947368421
+b_subtilis,CNN+Tat,3,1.0,0.8793103448275862
+b_subtilis,CNN (original),3,0.0,0.8275862068965517
+m_tuberculosis,CNN+Tat,11,1.0,0.7536231884057971
+m_tuberculosis,CNN (original),11,0.3636363636363636,0.717391304347826
+s_coelicolor,CNN+Tat,5,1.0,1.0
+s_coelicolor,CNN (original),5,1.0,0.9642857142857144
+e_coli,CNN+bacterialSec,27,0.4444444444444444,0.9454926624737946
+salmonella,CNN+bacterialSec,10,0.5,0.9875776397515528
+p_aeruginosa,CNN+bacterialSec,4,0.25,0.9605263157894736
+b_subtilis,CNN+bacterialSec,3,0.3333333333333333,0.8862068965517241
+m_tuberculosis,CNN+bacterialSec,11,0.3636363636363636,0.7536231884057971
+s_coelicolor,CNN+bacterialSec,5,1.0,1.0
