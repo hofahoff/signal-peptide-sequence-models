@@ -112,6 +112,7 @@ results/model_metrics.csv      metrics with bootstrap intervals
 results/test_predictions.csv   per-protein test scores from all three models (3,980 rows)
 results/crossspecies_metrics.csv  per-species metrics for all eight taxa
 results/tat_curated.csv        curated UniProt Tat substrates and their scores
+results/figure6_ablation.png   the ablation above, both panels
 results/tat_ablation.csv       recall under each of the three training conditions
 ```
 
@@ -163,7 +164,7 @@ This recapitulates rather than discovers: SignalP 6.0 models five signal peptide
 classes including Tat, and DTU maintains TatP as a dedicated Tat predictor. The
 contribution here is the controlled demonstration — homology removed, mechanism
 attributed — not the fact that Sec and Tat differ. No comparison against SignalP
-or TatP has been run.
+or TatP is reported in this repository.
 
 Reproduce with `python crossspecies.py`.
 
@@ -183,6 +184,8 @@ positive or to the human test split reaches 0.30.
 | human only | 0.200 |
 | + 370 bacterial Sec, Tat-type excluded | 0.467 |
 | + 370 Tat | 0.983 |
+
+![Tat ablation](results/figure6_ablation.png)
 
 Both factors are real and they are separable. Showing the model bacterial Sec
 signal peptides alone closes 34% of the gap, so a third of the deficit was never

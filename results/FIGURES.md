@@ -232,9 +232,51 @@ an attribution analysis.
 **Limits.** Sixty curated Tat substrates is a small set, and three of the six
 species contribute fewer than five each, so the per-species numbers are fragile.
 Labels throughout are UniProt annotations, not assays. No comparison against
-SignalP 6.0 or TatP was run, so nothing here is a claim about the state of the
-art.
+SignalP 6.0 or TatP is reported here, so nothing in this repository is a claim
+about the state of the art.
 
 Files: `crossspecies_metrics.csv` (AUC, AUPRC and bootstrap intervals for every
 species and model), `crossspecies_sets.csv` (how many proteins the homology filter
 removed per species), `cleavage_stratified.csv` (recall by cleavage-position bin).
+
+
+## Figure 6 — `figure6_ablation.png`
+
+**Claim.** The Tat blind spot has two separable causes: generic bacterial
+exposure recovers a third of it, and pathway-specific examples the rest.
+
+**Panel a.** Curated Tat recall at 95% specificity, one thin grey line per
+bacterium, bold line pooled and weighted by each species' substrate count
+(60 in total). Training on human proteins alone gives 0.200. Adding 370
+bacterial Sec signal peptides, with Tat-type annotations explicitly excluded,
+gives 0.467 — 34% of the gap, closed without the model seeing a single Tat
+substrate. Adding 370 Tat substrates instead gives 0.983.
+
+**Panel b.** The same lines for non-Tat (Sec) positives, on the same scale.
+Bacterial-Sec and Tat augmentation land on top of each other (0.92 pooled for
+both; *E. coli* 0.945 against 0.939, *M. tuberculosis* 0.754 against 0.754),
+which is what makes the two components separable: the Sec improvement is
+generic bacterial adaptation with no Tat-specific contribution, while on Tat
+substrates the same two conditions differ by 0.52.
+
+**Labelled species.** *M. tuberculosis* is the clearest case of a
+pathway-specific effect — bacterial Sec training leaves its Tat recall at
+0.364, unchanged to three decimals, and Tat training takes it to 1.000.
+*S. coelicolor* sits at 1.00 under every condition and never had the blind
+spot; with *M. tuberculosis* second highest under the original model, the two
+actinobacteria remain the open thread.
+
+**Controls.** Augmentation pools are drawn from organisms outside the six
+evaluation species and filtered at 5-mer Jaccard 0.30 against every evaluation
+positive and the human test split; 155 of 526 candidate Tat sequences were
+removed this way, most of them strain-level near-duplicates of the test
+substrates. Architecture, hyperparameters, seeds, validation split and
+evaluation sets are identical across conditions, and the two augmentations are
+matched at 370 sequences. Human held-out performance is unaffected: AUC 0.9928
+to 0.9921, AUPRC 0.9793 to 0.9755.
+
+**Limits.** Sixty substrates, three species contributing fewer than six each,
+one sample of each augmentation pool at a fixed seed with no size sweep.
+
+Files: `tat_ablation.csv`. Reproduce with
+`python tat_ablation.py --condition {none,sec,tat}`.
