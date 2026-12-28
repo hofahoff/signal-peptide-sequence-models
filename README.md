@@ -1,12 +1,26 @@
-# Signal peptides from sequence: HMMs and recurrent networks on human proteins
+# Signal peptides from sequence: what a small model learns, and where it stops
 
-Three model classes — order-blind k-mer counts, a profile HMM fitted by Baum–Welch, and a small
-CNN+BiGRU — trained on public human protein sequences to decide whether a protein carries an
-N-terminal signal peptide, under a homology-aware split. The neural model reaches **0.993 AUC**
-on held-out proteins, and the gap between model classes widens sharply where the problem is
-genuinely hard.
+Three model classes — order-blind k-mer counts, a profile HMM fitted by Baum–Welch, and a
+60,289-parameter CNN+BiGRU — trained on human protein N-termini under a homology-aware split,
+then pushed until they fail. They transfer across eight taxa without retraining, including a
+bacterium sharing no detectable homology with the training data, and then miss four fifths of
+bacterial twin-arginine substrates. An ablation separates that failure into two measurable
+causes, and the one species that escapes it turns out to have a biophysical explanation.
 
-![Results](results/figure.png)
+![Ribosome-translocon and signal peptidase, drawn from deposited structures](results/figure1_biology.png)
+
+### Key results
+
+| | |
+|---|---|
+| Held-out human test (3,980 proteins) | CNN **MCC 0.925**, AUC 0.993 — against MCC 0.555 for composition alone |
+| Transfer to 8 taxa, no retraining | AUC 0.958–0.993, including *E. coli* at 0.966 after removing every homologue |
+| Twin-arginine (Tat) substrates | recall **0.20** against 0.872 for Sec — a pathway absent from the training data |
+| Cause, by ablation | **34%** generic bacterial exposure, **66%** pathway-specific examples |
+| The exception | actinobacterial Tat signals differ in *variance*, not mean hydropathy (p = 7 × 10⁻¹⁰, n = 585) |
+
+Every number above is produced by the scripts in this repository; none is quoted from published
+values.
 
 ## Why this task
 
@@ -34,6 +48,27 @@ with the training data.
 Paired bootstrap (1,000 resamples), CNN+BiGRU minus profile HMM: **+0.028 AUC** overall
 (95% CI +0.023 to +0.033), **+0.089 AUC** on positives versus hard negatives
 (95% CI +0.070 to +0.107).
+
+AUC is threshold-free and compresses these differences. Matthews correlation coefficient — the
+metric this literature reports — is computed at a threshold chosen on the validation split and
+applied unchanged to test:
+
+| Model | MCC (val) | MCC (test) | MCC vs hard negatives | Sens | Spec | Prec | TP / FP / FN |
+|---|---|---|---|---|---|---|---|
+| k-mer logistic regression | 0.580 | 0.555 | 0.330 | 0.744 | 0.873 | 0.560 | 528 / 415 / 182 |
+| Profile HMM | 0.769 | 0.769 | 0.681 | 0.889 | 0.934 | 0.744 | 631 / 217 / 79 |
+| CNN+BiGRU | **0.926** | **0.925** | **0.877** | 0.937 | 0.987 | 0.941 | 665 / 42 / 45 |
+
+Same ordering, different spacing: in AUC the baseline looks merely weaker, in MCC it is unusable —
+415 false positives against 528 true ones. Validation and test MCC agree within 0.025 for every
+model, so the tuned thresholds transfer.
+
+Recall figures elsewhere in this repository are quoted at 95% specificity, a fixed false-positive
+rate chosen so methods can be compared on equal terms. That is a comparability setting, not a
+deployment one: the CNN scores MCC 0.925 at its tuned threshold and 0.863 at 95% specificity,
+which admits roughly 164 false positives where the tuned threshold admits 42.
+
+Reproduce with `python mcc.py`.
 
 **Three findings:**
 
@@ -104,6 +139,7 @@ above reproduce exactly, and the neural result is the mean of seeds 0, 1 and 2.
 signal_peptide.py              full pipeline: download, split, three models, evaluation, figure
 crossspecies.py                train on human, evaluate on eight taxa; curated Tat analysis
 tat_ablation.py                three-condition ablation of the Tat blind spot
+mcc.py                         MCC and confusion matrices, thresholds tuned on validation
 signal_peptide_project.ipynb   the exploratory notebook, with outputs
 results/figure1_biology.png    mechanism, from deposited structures (PDB 6W6L, 9RJB)
 results/figure3_performance.png  model comparison with bootstrap intervals
@@ -114,6 +150,8 @@ results/crossspecies_metrics.csv  per-species metrics for all eight taxa
 results/tat_curated.csv        curated UniProt Tat substrates and their scores
 results/figure6_ablation.png   the ablation above, both panels
 results/tat_ablation.csv       recall under each of the three training conditions
+results/mcc_metrics.csv        MCC, sensitivity, specificity, precision, confusion counts
+results/REPORT_full.html       standalone illustrated write-up, biology through results
 ```
 
 ## Cross-species generalisation
@@ -206,6 +244,33 @@ to 0.9921 and AUPRC 0.9793 to 0.9755. 60,289 parameters are sufficient for both
 export pathways; the model had simply never been shown one of them.
 
 Reproduce with `python tat_ablation.py --condition {none,sec,tat}`.
+
+## Related work
+
+This repository is not an attempt to beat the state of the art, and it does not. The predictors
+below are trained across all domains of life and model several signal peptide classes; what is
+offered here instead is a controlled account of *where a deliberately small, single-proteome model
+stops working, and why*.
+
+| Method | What it does | |
+|---|---|---|
+| SignalP 6.0 | protein language model with a conditional random field; all five SP classes, all domains of life | [10.1038/s41587-021-01156-3](https://doi.org/10.1038/s41587-021-01156-3) |
+| SignalP 5.0 | deep network distinguishing three prokaryotic SP types | [10.1038/s41587-019-0036-z](https://doi.org/10.1038/s41587-019-0036-z) |
+| DeepSig | deep network plus structured decoding; names the SP-versus-TM-helix confusion as the central difficulty | [10.1093/bioinformatics/btx818](https://doi.org/10.1093/bioinformatics/btx818) |
+| TSignal | transformer; state-of-the-art cleavage-site accuracy for most SP types | [10.1093/bioinformatics/btad228](https://doi.org/10.1093/bioinformatics/btad228) |
+| USPNet | organism-agnostic classifier built on a protein language model | [10.1038/s43588-023-00576-2](https://doi.org/10.1038/s43588-023-00576-2) |
+| PRED-TMSdeep | joint transmembrane topology and three SP classes (Sec/SPI, Sec/SPII, Tat/SPI) under constrained decoding | [10.3390/biology15131016](https://doi.org/10.3390/biology15131016) |
+| PrediSi | earlier position-weight-matrix method, for historical context | [10.1093/nar/gkh378](https://doi.org/10.1093/nar/gkh378) |
+
+The cleavage-site constraint these methods encode was described by von Heijne in 1983
+([10.1111/j.1432-1033.1983.tb07424.x](https://doi.org/10.1111/j.1432-1033.1983.tb07424.x)); the
+Results section above shows it recovered from annotation alone. PRED-TMSdeep sits closest to the
+open questions here — it already models Sec/SPII and Tat/SPI jointly with topology, so the
+lipoprotein direction in Next is adjacent to published work rather than untouched ground.
+
+All DOIs above were resolved and checked against Crossref for title, authors, year and retraction
+status. These papers were consulted for positioning only and are marked (not read in full); no
+number in this repository depends on them.
 
 ## Limitations
 
