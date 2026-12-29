@@ -26,6 +26,13 @@ from sklearn.metrics import matthews_corrcoef
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+import os
+import sys
+
+# Some environments set PYTHONSAFEPATH, which drops the script's own
+# folder from sys.path; put it back so the import below resolves.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from signal_peptide import (AA_IDX, CACHE, N_AA, OUT, hmm_loglik, kmer_features,
                             markov_loglik)
 

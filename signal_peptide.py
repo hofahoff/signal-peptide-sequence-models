@@ -297,6 +297,8 @@ def fit_hmm(X, y, tr, masks):
     print("Model 2: profile HMM (Baum-Welch) vs Markov background")
     A, B, pi = baum_welch(X[tr & (y == 1)], S=12, iters=25)
     lp0, lT = fit_markov(X[tr & (y == 0)])
+    os.makedirs(CACHE, exist_ok=True)
+    np.savez(os.path.join(CACHE, "hmm.npz"), A=A, B=B, pi=pi, lp0=lp0, lT=lT)
     return {k: hmm_loglik(X[m], A, B, pi) - markov_loglik(X[m], lp0, lT)
             for k, m in masks.items()}, (A, B, pi)
 
@@ -363,6 +365,8 @@ def fit_neural(X, y, tr, va, masks, seeds=(0, 1, 2)):
         nets.append(net)
         print(f"    seed {sd}: {epoch+1} epochs, best val AUPRC {best:.4f}")
     print(f"    {sum(p.numel() for p in nets[0].parameters())} parameters")
+    os.makedirs(CACHE, exist_ok=True)
+    torch.save([n.state_dict() for n in nets], os.path.join(CACHE, "nets.pt"))
     return {k: np.mean([s[k] for s in scores], axis=0) for k in masks}, nets
 
 
@@ -511,6 +515,13 @@ def main():
 
     d = build_dataset()
     d = homology_split(d)
+
+    # mcc.py reloads the split and the fitted models rather than refitting them,
+    # so the artefacts it needs are written here.
+    os.makedirs(CACHE, exist_ok=True)
+    (d[["acc", "name", "nterm", "label", "cleav", "hard_neg", "cluster", "split"]]
+     .rename(columns={"hard_neg": "hard"})
+     .to_csv(os.path.join(CACHE, "human_split.csv"), index=False))
 
     X = np.array([[AA_IDX[c] for c in s] for s in d.nterm], dtype=np.int64)
     y = d.label.to_numpy()

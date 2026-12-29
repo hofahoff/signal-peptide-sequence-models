@@ -23,6 +23,13 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, stats
 
+import os
+import sys
+
+# Some environments set PYTHONSAFEPATH, which drops the script's own
+# folder from sys.path; put it back so the import below resolves.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from signal_peptide import CACHE, OUT
 
 KD = {"A": 1.8, "R": -4.5, "N": -3.5, "D": -3.5, "C": 2.5, "Q": -3.5, "E": -3.5,

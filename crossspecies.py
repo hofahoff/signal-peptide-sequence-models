@@ -27,6 +27,13 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score, average_precision_score
 
+import os
+import sys
+
+# Some environments set PYTHONSAFEPATH, which drops the script's own
+# folder from sys.path; put it back so the import below resolves.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from signal_peptide import (AA, AA_IDX, CACHE, NTERM, N_AA, OUT, UNIPROT, FIELDS,
                             homology_split, kmer_features, baum_welch, hmm_loglik,
                             fit_markov, markov_loglik, _signal_end, _first_tm_start)
