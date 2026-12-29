@@ -10,6 +10,19 @@ published figure.
 
 ---
 
+## How these figures are produced
+
+`signal_peptide.py` draws figure 3 at the end of its own run. `figures.py`
+redraws figures 2, 4, 5, 6 and 7, each from a table committed under `results/`.
+
+Figure 1 is a schematic of co-translational targeting and signal peptidase
+cleavage. It was drawn by hand from the PDB entries and papers listed under
+Sources at the end of this file, not computed from data, so it has no generator
+script. The geometry quoted in its caption was measured from the deposited
+coordinates.
+
+---
+
 ## Figure 1 — `figure1_biology.png`
 
 **A model trained only on yes/no labels recovers the signal peptide architecture

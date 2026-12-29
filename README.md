@@ -142,6 +142,7 @@ crossspecies.py                train on human, evaluate on eight taxa; curated T
 tat_ablation.py                three-condition ablation of the Tat blind spot
 mcc.py                         MCC and confusion matrices, thresholds tuned on validation
 hydropathy.py                  is the Tat gap explained by hydrophobicity? (no)
+figures.py                     redraws figures 2, 4, 5, 6 and 7 from the tables above
 signal_peptide_project.ipynb   the exploratory notebook, with outputs
 results/figure1_biology.png    mechanism, from deposited structures (PDB 6W6L, 9RJB)
 results/figure3_performance.png  model comparison with bootstrap intervals
