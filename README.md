@@ -17,7 +17,8 @@ causes, and the one species that escapes it turns out to have a biophysical expl
 | Transfer to 8 taxa, no retraining | AUC 0.958–0.993, including *E. coli* at 0.966 after removing every homologue |
 | Twin-arginine (Tat) substrates | recall **0.20** against 0.872 for Sec — a pathway absent from the training data |
 | Cause, by ablation | **34%** generic bacterial exposure, **66%** pathway-specific examples |
-| The exception | actinobacterial Tat signals differ in *variance*, not mean hydropathy (p = 7 × 10⁻¹⁰, n = 585) |
+| Why Tat is missed | hydropathy explains part of it; Tat status stays strongly negative on top (p = 7 × 10⁻⁶ with every control) |
+| The actinobacteria "exception" | explained by hydropathy — no residual phylum effect (p = 0.52) |
 
 Every number above is produced by the scripts in this repository; none is quoted from published
 values.
@@ -140,6 +141,7 @@ signal_peptide.py              full pipeline: download, split, three models, eva
 crossspecies.py                train on human, evaluate on eight taxa; curated Tat analysis
 tat_ablation.py                three-condition ablation of the Tat blind spot
 mcc.py                         MCC and confusion matrices, thresholds tuned on validation
+hydropathy.py                  is the Tat gap explained by hydrophobicity? (no)
 signal_peptide_project.ipynb   the exploratory notebook, with outputs
 results/figure1_biology.png    mechanism, from deposited structures (PDB 6W6L, 9RJB)
 results/figure3_performance.png  model comparison with bootstrap intervals
@@ -151,7 +153,8 @@ results/tat_curated.csv        curated UniProt Tat substrates and their scores
 results/figure6_ablation.png   the ablation above, both panels
 results/tat_ablation.csv       recall under each of the three training conditions
 results/mcc_metrics.csv        MCC, sensitivity, specificity, precision, confusion counts
-results/REPORT_full.html       standalone illustrated write-up, biology through results
+results/figure7_hydropathy.png recall against hydropathy, and the Tat penalty's robustness
+results/recall_vs_hydropathy.csv  per-substrate hydropathy, score and hit, 1,303 rows
 ```
 
 ## Cross-species generalisation
@@ -245,6 +248,43 @@ export pathways; the model had simply never been shown one of them.
 
 Reproduce with `python tat_ablation.py --condition {none,sec,tat}`.
 
+## Hydropathy is not the whole story
+
+The natural reading of the Tat gap is hydrophobicity: Tat h-regions are less hydrophobic — long
+established, [Cristóbal 1999](https://doi.org/10.1093/emboj/18.11.2982) — and occlusion says the
+model keys on exactly that. `hydropathy.py` tests whether that is sufficient. It is not.
+
+![Recall against hydropathy](results/figure7_hydropathy.png)
+
+Across all 1,303 annotated positives in the six evaluation bacteria, peak h-region hydropathy is a
+strong predictor of recall (+2.61 per unit, p = 1 × 10⁻³⁸). But **Tat status remains strongly
+negative on top of it**: −2.41, p = 2 × 10⁻¹¹, and adding it to a hydropathy-only model improves
+fit by χ² = 55.3 (p = 1 × 10⁻¹³). At matched hydropathy the gap is stark — below 2.14 peak
+hydropathy, Sec substrates are recovered at 0.503 (n = 173) against 0.114 for Tat (n = 44), Fisher
+p = 1 × 10⁻⁶. Within *E. coli* alone, below its median hydropathy, 0.840 (n = 225) against 0.111
+(n = 27), p = 3 × 10⁻¹⁴.
+
+The penalty survives every control tried: hydropathy windows of 7, 9 and 11 residues, a quadratic
+hydropathy term, species fixed effects, and all of them together (−2.16, p = 7 × 10⁻⁶). Signal
+length absorbs roughly 40% of it (−2.41 to −1.48) — Tat signals are longer, median 35 residues
+against 23, which matters for a model trained on human signals with a median of 22 — but it does
+not remove it. Something about Tat signals beyond their hydrophobicity and their length puts them
+outside the distribution this model learned.
+
+**This also retracts an earlier claim in this repository.** The actinobacterial Tat substrates
+looked like an exception worth chasing: *S. coelicolor* at 1.00 recall, *M. tuberculosis* second
+highest. Once hydropathy is controlled, the actinobacterial term is −0.17 (p = 0.52), null across
+every window width tried. Their Tat signals simply sit in the hydrophobic tail of the
+distribution, so a hydrophobicity-keyed model finds them. There is no phylum effect to explain.
+The phylum term that does survive is *Firmicutes* (−1.09, p = 1 × 10⁻⁶) — *B. subtilis* positives
+are harder than their hydropathy predicts, and why is not known.
+
+Limits: 60 curated Tat substrates, and the matched-hydropathy comparison rests on the two lowest
+bins, where Tat has n = 44 and n = 11. The upper bins contain one or two Tat substrates each and
+support no comparison.
+
+Reproduce with `python hydropathy.py`.
+
 ## Related work
 
 This repository is not an attempt to beat the state of the art, and it does not. The predictors
@@ -291,8 +331,16 @@ number in this repository depends on them.
 
 ## Next
 
-The actinobacteria exception. *S. coelicolor* Tat substrates are recovered at 1.00 by every
-model here, including the human-only one that misses Tat everywhere else, and *M. tuberculosis*
-is the next highest at 0.364. Five substrates is not enough to call it, but two of the highest
-recalls landing in the same phylum is worth a larger curated set and a hydropathy comparison
-against the proteobacterial Tat signals.
+What makes a Tat signal hard beyond its hydrophobicity and its length. The penalty survives
+every control here, so the remaining candidates are compositional — the twin-arginine motif
+itself, the extended n-region, or the enrichment in glycine and threonine that
+[Cristóbal 1999](https://doi.org/10.1093/emboj/18.11.2982) reported. Each is testable by
+substitution on the existing scoring code.
+
+Lipoproteins (Sec/SPII) are the second uncharacterised class: the same ablation and regression
+would show whether pathway blindness generalises or whether Tat is a special case. Note that
+[PRED-TMSdeep](https://doi.org/10.3390/biology15131016) already models Sec/SPII and Tat/SPI
+jointly with topology, so this is adjacent to published work.
+
+*B. subtilis* positives are harder than their hydropathy predicts (−1.09, p = 1 × 10⁻⁶), with no
+explanation yet.

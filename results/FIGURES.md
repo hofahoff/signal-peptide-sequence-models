@@ -204,10 +204,10 @@ shows the model depends on.
 
 The effect varies sharply by organism: Salmonella 0.00 (n = 10), P. aeruginosa
 0.00 (n = 4), B. subtilis 0.00 (n = 3), E. coli 0.11 (n = 27), M. tuberculosis
-0.36 (n = 11), and **S. coelicolor 1.00 (n = 5)**. The two actinobacteria are the
-exceptions, and Streptomyces Tat substrates are found as readily as its Sec ones.
-Any account of this failure has to accommodate that, and the single pooled number
-hides it.
+0.36 (n = 11), and **S. coelicolor 1.00 (n = 5)**. The two actinobacteria look
+like exceptions here, and the single pooled number hides that. Figure 7 resolves
+it: their Tat signals sit in the hydrophobic tail of the distribution, and once
+peak hydropathy is controlled the actinobacterial term is null (p = 0.52).
 
 **A correction worth recording.** An earlier version of this analysis identified
 Tat substrates with a twin-arginine regular expression written for the purpose,
@@ -263,8 +263,8 @@ substrates the same two conditions differ by 0.52.
 pathway-specific effect — bacterial Sec training leaves its Tat recall at
 0.364, unchanged to three decimals, and Tat training takes it to 1.000.
 *S. coelicolor* sits at 1.00 under every condition and never had the blind
-spot; with *M. tuberculosis* second highest under the original model, the two
-actinobacteria remain the open thread.
+spot. That looked like a phylum effect worth chasing; Figure 7 shows it is a
+hydropathy effect, with no residual actinobacterial term.
 
 **Controls.** Augmentation pools are drawn from organisms outside the six
 evaluation species and filtered at 5-mer Jaccard 0.30 against every evaluation
@@ -280,3 +280,42 @@ one sample of each augmentation pool at a fixed seed with no size sweep.
 
 Files: `tat_ablation.csv`. Reproduce with
 `python tat_ablation.py --condition {none,sec,tat}`.
+
+
+## Figure 7 — `figure7_hydropathy.png`
+
+**Claim.** Hydrophobicity explains part of the Tat blind spot and not the rest; the
+actinobacterial exception is hydrophobicity alone.
+
+**Left panel.** Recall at 95% specificity against peak h-region hydropathy, for all
+1,303 annotated positives in the six evaluation bacteria, binned by sextile with
+Wilson 95% intervals. Recall rises steeply with hydropathy for both classes, which
+is what the occlusion analysis predicts. But the two lines do not meet: at matched
+hydropathy Tat substrates are recovered far less often. Below 2.14, Sec reaches
+0.503 (n = 173) against 0.114 for Tat (n = 44), Fisher p = 1 × 10⁻⁶; in the next
+bin, 0.875 (n = 216) against 0.273 (n = 11), p = 2 × 10⁻⁵. Tat points are plotted
+only for the two bins holding at least three substrates; the upper bins contain one
+or two each and support no comparison.
+
+**Right panel.** The logistic coefficient on Tat status, with hydropathy always in
+the model and each row adding a further control. It stays negative throughout:
+hydropathy windows of 7, 9 and 11 residues, a quadratic hydropathy term, species
+fixed effects, and everything together (−2.16, p = 7 × 10⁻⁶). Signal length absorbs
+about 40% of the penalty (−2.41 to −1.48) — Tat signals have a median length of 35
+residues against 23 for Sec, and the model was trained on human signals with a
+median of 22 — but does not remove it.
+
+**A second correction.** The actinobacterial advantage reported under Figures 5 and
+6 does not survive this analysis. Controlling for hydropathy, the actinobacterial
+term is −0.17 (p = 0.52), and null at every window width tried. The phylum term that
+does survive is Firmicutes (−1.09, p = 1 × 10⁻⁶): *B. subtilis* positives are harder
+than their hydropathy predicts, for reasons not established here.
+
+**Checks.** The obvious confound is that Tat signals are longer, so a maximum taken
+over a longer region could be inflated. It is not: the correlation between signal
+length and peak hydropathy is −0.16, and length enters the model separately above.
+
+**Limits.** Sixty curated Tat substrates. The matched-hydropathy comparison rests on
+two bins. Hydropathy is Kyte-Doolittle over a fixed window, not a fitted h-region.
+
+Files: `recall_vs_hydropathy.csv`. Reproduce with `python hydropathy.py`.
