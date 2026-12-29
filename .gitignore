@@ -4,6 +4,5 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 
-# Embargoed: holds SignalP 6.0 benchmark numbers that may not be published
-# to third parties without the licensor's consent (academic licence).
+# Local working draft, not part of the published record.
 results/REPORT_full.html

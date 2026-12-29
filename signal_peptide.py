@@ -546,7 +546,7 @@ def main():
     pred.to_csv(os.path.join(OUT, "test_predictions.csv"), index=False)
     met.to_csv(os.path.join(OUT, "model_metrics.csv"), index=False)
     if occ is not None:
-        draw_figure(pred, met, occ, models, os.path.join(OUT, "figure.png"))
+        draw_figure(pred, met, occ, models, os.path.join(OUT, "figure3_performance.png"))
     print("done")
 
 

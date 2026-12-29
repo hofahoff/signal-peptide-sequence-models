@@ -153,6 +153,7 @@ results/tat_curated.csv        curated UniProt Tat substrates and their scores
 results/figure6_ablation.png   the ablation above, both panels
 results/tat_ablation.csv       recall under each of the three training conditions
 results/mcc_metrics.csv        MCC, sensitivity, specificity, precision, confusion counts
+results/occlusion.csv          mean score drop when each N-terminal position is masked
 results/figure7_hydropathy.png recall against hydropathy, and the Tat penalty's robustness
 results/recall_vs_hydropathy.csv  per-substrate hydropathy, score and hit, 1,303 rows
 ```
